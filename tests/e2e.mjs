@@ -42,6 +42,9 @@ async function until(page, fn, timeout = 10000){
     await new Promise(r => setTimeout(r, 100));
   }
 }
+// The language button reloads the page: wait for that load, or the checks that follow
+// can run mid-navigation, when document.documentElement is still null.
+const switchLang = (page) => Promise.all([page.waitForEvent("load"), page.click("#langBtn")]);
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
@@ -235,7 +238,7 @@ try {
   await ctx.setOffline(false);
 
   step("language: Spanish and back; product names stay as they are");
-  await page.click("#langBtn");
+  await switchLang(page);
   await until(page, () => document.documentElement.lang === "es");
   assert.equal(await page.textContent("#langBtn"), "🌐 ES");
   assert.match(await page.textContent('.tab-btn[data-tab="foods"]'), /Alimentos/);
@@ -247,7 +250,7 @@ try {
   await page.click("#catBoard .tile-info");
   await page.selectOption("#cmSup", "__other");
   await page.click("#cmClose");
-  await page.click("#langBtn");
+  await switchLang(page);
   await until(page, () => document.documentElement.lang === "en");
   assert.match(await page.textContent('.tab-btn[data-tab="foods"]'), /Foods/);
 
